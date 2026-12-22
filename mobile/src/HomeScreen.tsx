@@ -4,7 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { loadSampleBook, pickBook, type Book } from './books';
 import { colors } from './colors';
 
-export function HomeScreen({ onOpen }: { onOpen: (book: Book) => void }) {
+interface HomeScreenProps {
+  hasCode: boolean;
+  onEnterCode: () => void;
+  onOpen: (book: Book) => void;
+}
+
+export function HomeScreen({ hasCode, onEnterCode, onOpen }: HomeScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   const open = async (load: () => Promise<Book | null>) => {
@@ -21,8 +27,8 @@ export function HomeScreen({ onOpen }: { onOpen: (book: Book) => void }) {
     <SafeAreaView style={styles.screen}>
       <Text style={styles.title}>Reader test</Text>
       <Text style={styles.body}>
-        Swipe or tap the edges to turn pages. Long-press a word to select it, then drag the handles
-        to take in a phrase.
+        Swipe or tap the edges to turn pages. Long-press a word to translate it, then drag the
+        handles to take in a phrase.
       </Text>
       <View style={styles.buttons}>
         <Pressable style={styles.primary} onPress={() => open(pickBook)}>
@@ -30,6 +36,11 @@ export function HomeScreen({ onOpen }: { onOpen: (book: Book) => void }) {
         </Pressable>
         <Pressable style={styles.secondary} onPress={() => open(loadSampleBook)}>
           <Text style={styles.secondaryText}>Open the sample story</Text>
+        </Pressable>
+        <Pressable style={styles.link} onPress={onEnterCode}>
+          <Text style={styles.secondaryText}>
+            {hasCode ? 'Change access code' : 'Enter access code'}
+          </Text>
         </Pressable>
       </View>
       {error && <Text style={styles.error}>{error}</Text>}
@@ -52,5 +63,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   secondaryText: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  error: { marginTop: 16, color: '#b3261e' },
+  link: { padding: 16, alignItems: 'center' },
+  error: { marginTop: 16, color: colors.error },
 });

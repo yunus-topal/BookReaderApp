@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { ReadiumView, type Preferences } from 'react-native-readium';
+import { ReadiumView, type Preferences, type SelectionEvent } from 'react-native-readium';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Book } from './books';
 import { colors } from './colors';
 import { SelectionCard } from './SelectionCard';
+import { bookLanguage, type BookLanguage } from './translation';
 
 const FONT_SIZES = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
 
@@ -14,15 +15,24 @@ const SELECTION_ACTIONS = [{ id: 'copy', label: 'Copy' }];
 
 interface Selected {
   text: string;
+  context: string;
   cardAtTop: boolean;
 }
 
-export function ReaderScreen({ book, onClose }: { book: Book; onClose: () => void }) {
+interface ReaderScreenProps {
+  book: Book;
+  code: string | null;
+  onEnterCode: () => void;
+  onClose: () => void;
+}
+
+export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenProps) {
   const insets = useSafeAreaInsets();
   const [scroll, setScroll] = useState(false);
   const [fontStep, setFontStep] = useState(1);
   const [progress, setProgress] = useState<number | null>(null);
   const [selected, setSelected] = useState<Selected | null>(null);
+  const [language, setLanguage] = useState<BookLanguage>('de');
   const [error, setError] = useState<string | null>(null);
 
   const readerHeight = useRef(0);
@@ -43,14 +53,15 @@ export function ReaderScreen({ book, onClose }: { book: Book; onClose: () => voi
     return () => subscription.remove();
   }, [selected, onClose]);
 
-  const handleSelection = useCallback((text: string | undefined) => {
-    const trimmed = text?.trim();
+  const handleSelection = useCallback(({ selectedText, locator }: SelectionEvent) => {
+    const text = selectedText?.trim();
+    const context = [locator?.text?.before, selectedText, locator?.text?.after].join('');
     setSelected(previous => {
-      if (!trimmed) return null;
+      if (!text) return null;
       // The card stays put while the handles are dragged, and opens away from the finger
       // so that it never covers the word being looked up.
       const cardAtTop = previous?.cardAtTop ?? lastTouchY.current > readerHeight.current / 2;
-      return { text: trimmed, cardAtTop };
+      return { text, context, cardAtTop };
     });
   }, []);
 
@@ -94,15 +105,18 @@ export function ReaderScreen({ book, onClose }: { book: Book; onClose: () => voi
           file={file}
           preferences={preferences}
           selectionActions={SELECTION_ACTIONS}
-          onSelectionChange={event => handleSelection(event.selectedText)}
+          onPublicationReady={event => setLanguage(bookLanguage(event.metadata.language))}
+          onSelectionChange={handleSelection}
           onSelectionAction={event => void Clipboard.setStringAsync(event.selectedText)}
           onLocationChange={locator => setProgress(locator.locations?.totalProgression ?? null)}
           onPublicationError={event => setError(event.message ?? 'The book could not be opened.')}
         />
         {selected && (
           <SelectionCard
-            text={selected.text}
+            request={{ text: selected.text, context: selected.context, source: language }}
+            code={code}
             atTop={selected.cardAtTop}
+            onEnterCode={onEnterCode}
             onClose={() => setSelected(null)}
           />
         )}

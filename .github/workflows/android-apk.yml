@@ -37,6 +37,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npx expo prebuild --platform android --no-install
       # Signed with the template's public debug key: fine for trying it out, not for a release.
       - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a

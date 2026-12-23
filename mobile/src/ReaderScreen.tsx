@@ -16,6 +16,7 @@ import { markOpened, saveDetails, savePosition, type Book } from './library';
 import { SelectionCard } from './SelectionCard';
 import { sentenceAround } from './sentence';
 import { FONT_SIZES } from './settings';
+import { SettingsButton } from './SettingsButton';
 import { useColors, useSettings, useStyles } from './SettingsContext';
 import { SettingsPanel } from './SettingsPanel';
 import { bookLanguage, type BookLanguage } from './translation';
@@ -139,14 +140,7 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Reading settings"
-          onPress={() => setShowingSettings(showing => !showing)}
-          style={styles.barButton}
-        >
-          <Text style={styles.barButtonText}>Aa</Text>
-        </Pressable>
+        <SettingsButton onPress={() => setShowingSettings(showing => !showing)} />
       </View>
 
       <View

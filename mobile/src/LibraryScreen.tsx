@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addSampleBook, deleteBook, pickBook } from './bookFiles';
 import type { Colors } from './colors';
 import { listBooks, type Book } from './library';
+import { SettingsButton } from './SettingsButton';
 import { useStyles } from './SettingsContext';
+import { SettingsPanel } from './SettingsPanel';
 
 interface LibraryScreenProps {
   hasCode: boolean;
@@ -20,6 +22,16 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
   const [books, setBooks] = useState<Book[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showingSettings, setShowingSettings] = useState(false);
+
+  useEffect(() => {
+    if (!showingSettings) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setShowingSettings(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [showingSettings]);
 
   const refresh = useCallback(async () => {
     try {
@@ -75,6 +87,7 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
         <Pressable accessibilityRole="button" onPress={onShowWords} style={styles.headerButton}>
           <Text style={styles.link}>Saved words</Text>
         </Pressable>
+        <SettingsButton onPress={() => setShowingSettings(true)} />
       </View>
 
       <FlatList
@@ -118,6 +131,8 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
           <Text style={styles.link}>{hasCode ? 'Change access code' : 'Enter access code'}</Text>
         </Pressable>
       </View>
+
+      {showingSettings && <SettingsPanel atScreenEdge onClose={() => setShowingSettings(false)} />}
     </SafeAreaView>
   );
 }
@@ -167,12 +182,12 @@ const makeStyles = (colors: Colors) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
       paddingLeft: 16,
+      paddingRight: 4,
       paddingVertical: 8,
     },
     headerButton: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
-    title: { fontSize: 28, fontWeight: '700', color: colors.text },
+    title: { flex: 1, fontSize: 28, fontWeight: '700', color: colors.text },
     link: { fontSize: 16, fontWeight: '600', color: colors.accent },
     list: { flexGrow: 1 },
     row: {

@@ -19,7 +19,8 @@ async function openDatabase() {
     runAsync: async (sql: string, params: any[]) => sqlite.prepare(sql).run(...params),
     getFirstAsync: async (sql: string, params: any[] = []) =>
       sqlite.prepare(sql).get(...params) ?? null,
-    getAllAsync: async (sql: string) => sqlite.prepare(sql).all().map(row => ({ ...row })),
+    getAllAsync: async (sql: string, params: any[] = []) =>
+      sqlite.prepare(sql).all(...params).map(row => ({ ...row })),
   } as any;
   await prepareDatabase(db);
   return db;
@@ -48,6 +49,23 @@ test('saves the same word once, but keeps different meanings', async () => {
   const db = await openDatabase();
   for (const meaning of ['bank', 'bank', 'bench']) await saveWord(db, word('Bank', meaning));
   assert.equal((await listWords(db)).length, 2);
+});
+
+test('treats a capital at the start of a sentence as the same word', async () => {
+  const db = await openDatabase();
+  await saveWord(db, word('Ich', 'I'));
+  await saveWord(db, word('ich', 'I'));
+  await saveWord(db, word('Über', 'About'));
+  await saveWord(db, word('über', 'about'));
+  assert.deepEqual((await listWords(db)).map(w => w.original), ['Über', 'Ich']);
+});
+
+test('keeps words apart when the capital changes the meaning', async () => {
+  const db = await openDatabase();
+  await saveWord(db, word('Essen', 'food'));
+  await saveWord(db, word('essen', 'to eat'));
+  assert.equal((await listWords(db)).length, 2);
+  assert.equal(await findSavedId(db, word('Sie', 'you')), null);
 });
 
 test('deletes a word', async () => {

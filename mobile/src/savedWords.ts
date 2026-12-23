@@ -15,27 +15,6 @@ export interface SavedWord extends NewWord {
   savedAt: number;
 }
 
-const SCHEMA_VERSION = 1;
-
-export async function prepareDatabase(db: SQLiteDatabase): Promise<void> {
-  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
-
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS saved_words (
-      id INTEGER PRIMARY KEY,
-      original TEXT NOT NULL,
-      translation TEXT NOT NULL,
-      source TEXT NOT NULL,
-      sentence TEXT NOT NULL,
-      bookTitle TEXT NOT NULL,
-      savedAt INTEGER NOT NULL,
-      UNIQUE (source, original, translation)
-    );
-    PRAGMA user_version = ${SCHEMA_VERSION};
-  `);
-}
-
 type WordMeaning = Pick<NewWord, 'source' | 'original' | 'translation'>;
 
 /** Saving a word again with the same meaning keeps the first one. */

@@ -1,0 +1,57 @@
+import { Asset } from 'expo-asset';
+import * as DocumentPicker from 'expo-document-picker';
+import { Directory, File, Paths } from 'expo-file-system';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import sampleBook from '../assets/books/sample.epub';
+import { addBook, removeBook, type Book } from './library';
+
+function bookFile(hash: string): File {
+  return new File(Paths.document, 'books', `${hash}.epub`);
+}
+
+export function bookUri(book: Book): string {
+  return bookFile(book.hash).uri;
+}
+
+export async function addSampleBook(db: SQLiteDatabase): Promise<Book> {
+  const [asset] = await Asset.loadAsync(sampleBook);
+  if (!asset?.localUri) throw new Error('The sample story is missing from the app.');
+  return keep(db, new File(asset.localUri), 'Der Zug nach Lindau');
+}
+
+/** Resolves with null when the user backs out of the picker. */
+export async function pickBook(db: SQLiteDatabase): Promise<Book | null> {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: 'application/epub+zip',
+    copyToCacheDirectory: true,
+  });
+  if (result.canceled) return null;
+
+  const [picked] = result.assets;
+  const copy = new File(picked.uri);
+  try {
+    return await keep(db, copy, picked.name.replace(/\.epub$/i, ''));
+  } finally {
+    if (copy.exists) copy.delete();
+  }
+}
+
+/** Removes the book and its file. Words saved from it stay. */
+export async function deleteBook(db: SQLiteDatabase, book: Book): Promise<void> {
+  await removeBook(db, book.id);
+  const file = bookFile(book.hash);
+  if (file.exists) file.delete();
+}
+
+/** Copies the file into the app's own storage, where Android won't clear it away. */
+async function keep(db: SQLiteDatabase, source: File, title: string): Promise<Book> {
+  const hash = source.md5;
+  if (!hash) throw new Error("The file couldn't be read.");
+
+  const target = bookFile(hash);
+  if (!target.exists) {
+    new Directory(Paths.document, 'books').create({ intermediates: true, idempotent: true });
+    await source.copy(target);
+  }
+  return addBook(db, hash, title);
+}

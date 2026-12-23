@@ -1,9 +1,10 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from './colors';
+import type { Colors } from './colors';
 import type { NewWord } from './savedWords';
 import { ERROR_MESSAGES, type TranslationRequest } from './translation';
 import { useSavedWord } from './useSavedWord';
 import { useTranslation } from './useTranslation';
+import { useColors, useStyles } from './SettingsContext';
 
 interface SelectionCardProps {
   request: TranslationRequest;
@@ -24,6 +25,8 @@ export function SelectionCard({
   onEnterCode,
   onClose,
 }: SelectionCardProps) {
+  const styles = useStyles(makeStyles);
+  const colors = useColors();
   const { state, retry } = useTranslation(request, code);
 
   let result;
@@ -79,6 +82,7 @@ export function SelectionCard({
 }
 
 function SaveButton(word: NewWord) {
+  const styles = useStyles(makeStyles);
   const { saved, failed, toggle } = useSavedWord(word);
   return (
     <>
@@ -96,6 +100,7 @@ function SaveButton(word: NewWord) {
 }
 
 function CardLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles(makeStyles);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
       <Text style={styles.linkText}>{label}</Text>
@@ -103,41 +108,42 @@ function CardLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    elevation: 6,
-  },
-  top: { top: 8 },
-  bottom: { bottom: 8 },
-  texts: { flex: 1, paddingVertical: 14, paddingLeft: 16 },
-  original: { fontSize: 14, color: colors.subtle },
-  translation: { marginTop: 4, fontSize: 19, lineHeight: 26, fontWeight: '600', color: colors.text },
-  loading: { marginTop: 4, height: 26, alignSelf: 'flex-start' },
-  error: { marginTop: 4, fontSize: 15, lineHeight: 22, color: colors.error },
-  save: {
-    marginTop: 10,
-    minHeight: 44,
-    paddingHorizontal: 20,
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 22,
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
-  },
-  saved: { backgroundColor: colors.background },
-  saveText: { fontSize: 15, fontWeight: '600', color: colors.onAccent },
-  savedText: { color: colors.accent },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontSize: 15, fontWeight: '600', color: colors.accent },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  closeText: { fontSize: 16, color: colors.subtle },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    card: {
+      position: 'absolute',
+      left: 12,
+      right: 12,
+      flexDirection: 'row',
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      elevation: 6,
+    },
+    top: { top: 8 },
+    bottom: { bottom: 8 },
+    texts: { flex: 1, paddingVertical: 14, paddingLeft: 16 },
+    original: { fontSize: 14, color: colors.subtle },
+    translation: { marginTop: 4, fontSize: 19, lineHeight: 26, fontWeight: '600', color: colors.text },
+    loading: { marginTop: 4, height: 26, alignSelf: 'flex-start' },
+    error: { marginTop: 4, fontSize: 15, lineHeight: 22, color: colors.error },
+    save: {
+      marginTop: 10,
+      minHeight: 44,
+      paddingHorizontal: 20,
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderRadius: 22,
+      borderColor: colors.accent,
+      backgroundColor: colors.accent,
+    },
+    saved: { backgroundColor: 'transparent' },
+    saveText: { fontSize: 15, fontWeight: '600', color: colors.onAccent },
+    savedText: { color: colors.accent },
+    link: { minHeight: 44, justifyContent: 'center' },
+    linkText: { fontSize: 15, fontWeight: '600', color: colors.accent },
+    close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    closeText: { fontSize: 16, color: colors.subtle },
+  });

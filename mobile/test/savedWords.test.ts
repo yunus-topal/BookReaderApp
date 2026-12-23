@@ -1,30 +1,15 @@
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import {
   deleteWord,
   findSavedId,
   listWords,
-  prepareDatabase,
   saveWord,
   searchWords,
   // @ts-ignore: node runs the TypeScript file directly
 } from '../src/savedWords.ts';
-
-/** The part of expo-sqlite that the app uses, on top of Node's own SQLite. */
-async function openDatabase() {
-  const sqlite = new DatabaseSync(':memory:');
-  const db = {
-    execAsync: async (sql: string) => sqlite.exec(sql),
-    runAsync: async (sql: string, params: any[]) => sqlite.prepare(sql).run(...params),
-    getFirstAsync: async (sql: string, params: any[] = []) =>
-      sqlite.prepare(sql).get(...params) ?? null,
-    getAllAsync: async (sql: string, params: any[] = []) =>
-      sqlite.prepare(sql).all(...params).map(row => ({ ...row })),
-  } as any;
-  await prepareDatabase(db);
-  return db;
-}
+// @ts-ignore: node runs the TypeScript file directly
+import { openDatabase } from './openDatabase.ts';
 
 const word = (original: string, translation: string) => ({
   original,
@@ -74,13 +59,6 @@ test('deletes a word', async () => {
   const id = await findSavedId(db, word('Zug', 'train'));
   await deleteWord(db, id!);
   assert.equal(await findSavedId(db, word('Zug', 'train')), null);
-});
-
-test('keeps the words when the app starts again', async () => {
-  const db = await openDatabase();
-  await saveWord(db, word('Zug', 'train'));
-  await prepareDatabase(db);
-  assert.equal((await listWords(db)).length, 1);
 });
 
 test('searches both languages, ignoring case for umlauts too', async () => {

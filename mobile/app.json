@@ -2,7 +2,7 @@
   "expo": {
     "name": "Reader Test",
     "slug": "book-reader",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,11 +18,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 3
     },
     "plugins": [
       "expo-asset",
       "expo-secure-store",
+      "expo-sqlite",
       [
         "expo-build-properties",
         {

@@ -19,21 +19,34 @@ export async function addSampleBook(db: SQLiteDatabase): Promise<Book> {
   return keep(db, new File(asset.localUri), 'Der Zug nach Lindau');
 }
 
-/** Resolves with null when the user backs out of the picker. */
-export async function pickBook(db: SQLiteDatabase): Promise<Book | null> {
+export interface PickedBooks {
+  added: Book[];
+  /** The names of the files that couldn't be added. */
+  failed: string[];
+}
+
+/** Resolves with nothing added when the user backs out of the picker. */
+export async function pickBooks(db: SQLiteDatabase): Promise<PickedBooks> {
+  const picked: PickedBooks = { added: [], failed: [] };
   const result = await DocumentPicker.getDocumentAsync({
     type: 'application/epub+zip',
     copyToCacheDirectory: true,
+    multiple: true,
   });
-  if (result.canceled) return null;
+  if (result.canceled) return picked;
 
-  const [picked] = result.assets;
-  const copy = new File(picked.uri);
-  try {
-    return await keep(db, copy, picked.name.replace(/\.epub$/i, ''));
-  } finally {
-    if (copy.exists) copy.delete();
+  // One at a time, so that a bad file doesn't stop the others.
+  for (const { uri, name } of result.assets) {
+    const copy = new File(uri);
+    try {
+      picked.added.push(await keep(db, copy, name.replace(/\.epub$/i, '')));
+    } catch {
+      picked.failed.push(name);
+    } finally {
+      if (copy.exists) copy.delete();
+    }
   }
+  return picked;
 }
 
 /** Removes the book and its file. Words saved from it stay. */

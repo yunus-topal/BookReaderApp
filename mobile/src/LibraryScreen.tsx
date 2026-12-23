@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { addSampleBook, deleteBook, pickBook } from './bookFiles';
+import { addSampleBook, deleteBook, pickBooks } from './bookFiles';
 import type { Colors } from './colors';
 import { listBooks, type Book } from './library';
 import { useStyles } from './SettingsContext';
@@ -33,17 +33,26 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
     void refresh();
   }, [refresh]);
 
-  const add = async (load: () => Promise<Book | null>) => {
+  const add = async (load: () => Promise<void>) => {
     setError(null);
     setAdding(true);
     try {
-      const book = await load();
-      if (book) onOpen(book);
+      await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setAdding(false);
     }
+  };
+
+  const openSample = async () => onOpen(await addSampleBook(db));
+
+  /** A single book opens right away. Several stay in the list to choose from. */
+  const addPicked = async () => {
+    const { added, failed } = await pickBooks(db);
+    if (failed.length > 0) setError(`Couldn't add ${failed.join(', ')}.`);
+    if (added.length === 1 && failed.length === 0) onOpen(added[0]);
+    else if (added.length > 0) await refresh();
   };
 
   const confirmDelete = (book: Book) => {
@@ -88,13 +97,13 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
           books ? (
             <View style={styles.empty}>
               <Text style={styles.emptyText}>
-                Add an EPUB from your phone. In a book, long-press a word to translate it, then drag
+                Add EPUBs from your phone. In a book, long-press a word to translate it, then drag
                 the handles to take in a phrase.
               </Text>
               <Pressable
                 accessibilityRole="button"
                 disabled={adding}
-                onPress={() => add(() => addSampleBook(db))}
+                onPress={() => add(openSample)}
                 style={styles.headerButton}
               >
                 <Text style={styles.link}>Try the sample story</Text>
@@ -109,10 +118,10 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
         <Pressable
           accessibilityRole="button"
           disabled={adding}
-          onPress={() => add(() => pickBook(db))}
+          onPress={() => add(addPicked)}
           style={[styles.add, adding && styles.disabled]}
         >
-          <Text style={styles.addText}>{adding ? 'Adding…' : 'Add a book'}</Text>
+          <Text style={styles.addText}>{adding ? 'Adding…' : 'Add books'}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onEnterCode} style={styles.code}>
           <Text style={styles.link}>{hasCode ? 'Change access code' : 'Enter access code'}</Text>

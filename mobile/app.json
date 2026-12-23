@@ -22,6 +22,14 @@
     "plugins": [
       "expo-asset",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#4338ca",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 288
+        }
+      ],
       "expo-sqlite",
       [
         "expo-build-properties",

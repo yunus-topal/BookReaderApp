@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Colors } from './colors';
 import { FONT_SIZES, FONTS, THEMES, type Settings } from './settings';
 import { useSettings, useStyles } from './SettingsContext';
@@ -14,16 +15,25 @@ const FONT_NAMES: Record<Settings['font'], string> = {
   'sans-serif': 'Sans serif',
 };
 
-/** Covers the reader, so that a tap next to the panel closes it instead of turning the page. */
-export function SettingsPanel({ onClose }: { onClose: () => void }) {
+interface SettingsPanelProps {
+  /** Leaves room for the system's navigation bar below the choices. */
+  atScreenEdge?: boolean;
+  onClose: () => void;
+}
+
+/** Covers the screen, so that a tap next to the panel closes it instead of turning the page. */
+export function SettingsPanel({ atScreenEdge = false, onClose }: SettingsPanelProps) {
+  const insets = useSafeAreaInsets();
   const styles = useStyles(makeStyles);
   const { settings, updateSettings } = useSettings();
   const { theme, font, fontStep, scroll } = settings;
 
+  const paddingBottom = PADDING + (atScreenEdge ? insets.bottom : 0);
+
   return (
     <View style={styles.cover}>
       <Pressable accessibilityLabel="Close settings" onPress={onClose} style={styles.outside} />
-      <View style={styles.panel}>
+      <View style={[styles.panel, { paddingBottom }]}>
         <Row label="Text size">
           <Choice
             label="A−"
@@ -31,6 +41,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             disabled={fontStep === 0}
             onPress={() => updateSettings({ fontStep: fontStep - 1 })}
           />
+          <Text style={styles.size}>{Math.round(FONT_SIZES[fontStep] * 100)}%</Text>
           <Choice
             label="A+"
             name="Larger text"
@@ -109,12 +120,14 @@ function Choice({ label, name = label, selected, disabled, onPress }: ChoiceProp
   );
 }
 
+const PADDING = 16;
+
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
     cover: { ...StyleSheet.absoluteFill },
     outside: { flex: 1 },
     panel: {
-      padding: 16,
+      padding: PADDING,
       gap: 14,
       borderTopWidth: 1,
       borderTopColor: colors.border,
@@ -125,6 +138,13 @@ const makeStyles = (colors: Colors) =>
     row: { gap: 6 },
     label: { fontSize: 13, color: colors.subtle },
     choices: { flexDirection: 'row', gap: 8 },
+    size: {
+      minWidth: 56,
+      alignSelf: 'center',
+      textAlign: 'center',
+      fontSize: 15,
+      color: colors.text,
+    },
     choice: {
       flex: 1,
       minHeight: 44,

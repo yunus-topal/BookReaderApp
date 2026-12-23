@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Book } from './books';
 import { colors } from './colors';
 import { SelectionCard } from './SelectionCard';
+import { sentenceAround } from './sentence';
 import { bookLanguage, type BookLanguage } from './translation';
 
 const FONT_SIZES = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
@@ -16,6 +17,7 @@ const SELECTION_ACTIONS = [{ id: 'copy', label: 'Copy' }];
 interface Selected {
   text: string;
   context: string;
+  sentence: string;
   cardAtTop: boolean;
 }
 
@@ -55,13 +57,18 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
 
   const handleSelection = useCallback(({ selectedText, locator }: SelectionEvent) => {
     const text = selectedText?.trim();
-    const context = [locator?.text?.before, selectedText, locator?.text?.after].join('');
+    const { before = '', after = '' } = locator?.text ?? {};
     setSelected(previous => {
       if (!text) return null;
       // The card stays put while the handles are dragged, and opens away from the finger
       // so that it never covers the word being looked up.
       const cardAtTop = previous?.cardAtTop ?? lastTouchY.current > readerHeight.current / 2;
-      return { text, context, cardAtTop };
+      return {
+        text,
+        context: before + selectedText + after,
+        sentence: sentenceAround(before, text, after),
+        cardAtTop,
+      };
     });
   }, []);
 
@@ -114,6 +121,8 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
         {selected && (
           <SelectionCard
             request={{ text: selected.text, context: selected.context, source: language }}
+            sentence={selected.sentence}
+            bookTitle={book.title}
             code={code}
             atTop={selected.cardAtTop}
             onEnterCode={onEnterCode}

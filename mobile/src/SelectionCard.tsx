@@ -1,17 +1,29 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from './colors';
+import type { NewWord } from './savedWords';
 import { ERROR_MESSAGES, type TranslationRequest } from './translation';
+import { useSavedWord } from './useSavedWord';
 import { useTranslation } from './useTranslation';
 
 interface SelectionCardProps {
   request: TranslationRequest;
+  sentence: string;
+  bookTitle: string;
   code: string | null;
   atTop: boolean;
   onEnterCode: () => void;
   onClose: () => void;
 }
 
-export function SelectionCard({ request, code, atTop, onEnterCode, onClose }: SelectionCardProps) {
+export function SelectionCard({
+  request,
+  sentence,
+  bookTitle,
+  code,
+  atTop,
+  onEnterCode,
+  onClose,
+}: SelectionCardProps) {
   const { state, retry } = useTranslation(request, code);
 
   let result;
@@ -20,7 +32,18 @@ export function SelectionCard({ request, code, atTop, onEnterCode, onClose }: Se
   } else if (state.status === 'loading') {
     result = <ActivityIndicator color={colors.accent} style={styles.loading} />;
   } else if (state.status === 'done') {
-    result = <Text style={styles.translation}>{state.translation}</Text>;
+    result = (
+      <>
+        <Text style={styles.translation}>{state.translation}</Text>
+        <SaveButton
+          original={request.text}
+          translation={state.translation}
+          source={request.source}
+          sentence={sentence}
+          bookTitle={bookTitle}
+        />
+      </>
+    );
   } else {
     result = (
       <>
@@ -55,6 +78,23 @@ export function SelectionCard({ request, code, atTop, onEnterCode, onClose }: Se
   );
 }
 
+function SaveButton(word: NewWord) {
+  const { saved, failed, toggle } = useSavedWord(word);
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={saved ? 'Saved. Tap to remove' : 'Save'}
+        onPress={toggle}
+        style={[styles.save, saved && styles.saved]}
+      >
+        <Text style={[styles.saveText, saved && styles.savedText]}>{saved ? 'Saved ✓' : 'Save'}</Text>
+      </Pressable>
+      {failed && <Text style={styles.error}>That didn't work. Try again.</Text>}
+    </>
+  );
+}
+
 function CardLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
@@ -82,6 +122,20 @@ const styles = StyleSheet.create({
   translation: { marginTop: 4, fontSize: 19, lineHeight: 26, fontWeight: '600', color: colors.text },
   loading: { marginTop: 4, height: 26, alignSelf: 'flex-start' },
   error: { marginTop: 4, fontSize: 15, lineHeight: 22, color: colors.error },
+  save: {
+    marginTop: 10,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 22,
+    borderColor: colors.accent,
+    backgroundColor: colors.accent,
+  },
+  saved: { backgroundColor: colors.background },
+  saveText: { fontSize: 15, fontWeight: '600', color: colors.onAccent },
+  savedText: { color: colors.accent },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontSize: 15, fontWeight: '600', color: colors.accent },
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

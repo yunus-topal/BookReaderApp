@@ -8,9 +8,10 @@ interface HomeScreenProps {
   hasCode: boolean;
   onEnterCode: () => void;
   onOpen: (book: Book) => void;
+  onShowWords: () => void;
 }
 
-export function HomeScreen({ hasCode, onEnterCode, onOpen }: HomeScreenProps) {
+export function HomeScreen({ hasCode, onEnterCode, onOpen, onShowWords }: HomeScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   const open = async (load: () => Promise<Book | null>) => {
@@ -36,6 +37,9 @@ export function HomeScreen({ hasCode, onEnterCode, onOpen }: HomeScreenProps) {
         </Pressable>
         <Pressable style={styles.secondary} onPress={() => open(loadSampleBook)}>
           <Text style={styles.secondaryText}>Open the sample story</Text>
+        </Pressable>
+        <Pressable style={styles.secondary} onPress={onShowWords}>
+          <Text style={styles.secondaryText}>Saved words</Text>
         </Pressable>
         <Pressable style={styles.link} onPress={onEnterCode}>
           <Text style={styles.secondaryText}>

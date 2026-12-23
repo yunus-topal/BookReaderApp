@@ -12,9 +12,8 @@
     "android": {
       "package": "com.bookreaderapp.next",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#c2410c",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -23,6 +22,14 @@
     "plugins": [
       "expo-asset",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#4338ca",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 288
+        }
+      ],
       "expo-sqlite",
       [
         "expo-build-properties",

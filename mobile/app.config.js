@@ -12,6 +12,8 @@ module.exports = ({ config }) => {
       ...config.android,
       package: 'com.bookreaderapp.reader',
       versionCode: Number(APP_VERSION_CODE),
+      // The test app's icon is orange, so that the two can be told apart.
+      adaptiveIcon: { ...config.android.adaptiveIcon, backgroundColor: '#4338ca' },
     },
   };
 };

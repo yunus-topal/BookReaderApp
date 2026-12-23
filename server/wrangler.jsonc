@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "book-reader-translate",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "tsconfig": "tsconfig.json",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Created by the first deploy. It holds how many characters each code used per month.
+  "kv_namespaces": [{ "binding": "USAGE" }],
+  "vars": { "MONTHLY_CHARACTERS_PER_CODE": 100000 }
+}

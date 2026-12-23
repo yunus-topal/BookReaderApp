@@ -5,4 +5,5 @@ export const colors = {
   border: '#e3e0ea',
   accent: '#4338ca',
   onAccent: '#ffffff',
+  error: '#b3261e',
 };

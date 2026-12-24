@@ -4,7 +4,13 @@ import { test } from 'node:test';
 import { DEFAULT_SETTINGS, parseSettings } from '../src/settings.ts';
 
 test('reads what was stored', () => {
-  const settings = { theme: 'dark', font: 'serif', fontStep: 3, scroll: true } as const;
+  const settings = {
+    theme: 'dark',
+    font: 'serif',
+    fontStep: 3,
+    scroll: true,
+    showBar: false,
+  } as const;
   assert.deepEqual(parseSettings(JSON.stringify(settings)), settings);
 });
 

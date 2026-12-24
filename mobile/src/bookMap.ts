@@ -14,7 +14,7 @@ interface Span {
   type: string;
 }
 
-const fileOf = (href: string) => href.replace(/^\//, '').split('#', 1)[0];
+export const fileOf = (href: string) => href.replace(/^\//, '').split('#', 1)[0];
 
 /** Turns places in the book into fractions of the whole book, from 0 to 1, and back. */
 export class BookMap {

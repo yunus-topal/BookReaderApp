@@ -58,6 +58,7 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
   const [map, setMap] = useState<BookMap | null>(null);
   const [location, setLocation] = useState(book.location);
   const trail = useTrail(book);
+  const { see } = trail;
   const [language, setLanguage] = useState<BookLanguage>('de');
   const [error, setError] = useState<string | null>(null);
 
@@ -115,12 +116,14 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
       const totalProgression = map?.fractionOf(place) ?? place.locations?.totalProgression;
       const exactPlace = { ...place, locations: { ...place.locations, totalProgression } };
       setLocation(exactPlace);
+      // With a panel open, it is the settings that move the page.
+      if (!panel) see(exactPlace);
       setProgress(current => totalProgression ?? current);
       savePosition(db, book.id, exactPlace).catch(e =>
         console.warn('The reading position was not saved', e),
       );
     },
-    [db, book.id, map],
+    [db, book.id, map, panel, see],
   );
 
   const goTo = (place: Locator) => {
@@ -131,12 +134,12 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
 
   const jumpTo = (place: Locator | undefined) => {
     if (!place) return;
-    if (location) trail.leave(location);
+    if (location) trail.leave(location, place);
     goTo(place);
   };
 
   const jumpBack = (place: Locator) => {
-    trail.goBack();
+    trail.goBack(place);
     goTo(place);
   };
 

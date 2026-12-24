@@ -24,7 +24,10 @@ export function ChapterList({ chapters, index, exact, onSelect, onClose }: Chapt
         <FlatList
           data={chapters}
           keyExtractor={(_, i) => String(i)}
-          initialScrollIndex={Math.max(index - 2, 0)}
+          // Unlike initialScrollIndex, this also renders the rows above, which come into view when
+          // the list can't scroll that far.
+          contentOffset={{ x: 0, y: ROW_HEIGHT * Math.max(index - 2, 0) }}
+          initialNumToRender={Math.max(index, 0) + 15}
           getItemLayout={(_, i) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * i, index: i })}
           renderItem={({ item, index: i }) => {
             const current = exact && i === index;

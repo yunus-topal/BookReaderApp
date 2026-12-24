@@ -39,12 +39,17 @@ export class BookMap {
     return (file.start + (locations?.progression ?? 0) * file.length) / this.total;
   }
 
+  /**
+   * Readium goes to the nearest page, and past the last position of a file that can be one page
+   * too many, after which it ignores a swipe. Only the very end of the book goes that far.
+   */
   locatorAt(fraction: number): Locator | undefined {
     const position = fraction * this.total;
     let last: Locator | undefined;
     for (const [href, { start, length, type }] of this.files) {
       if (last && position < start) break;
-      const progression = Math.min((position - start) / length, 1);
+      const furthest = fraction < 1 ? 1 - 1 / length : 1;
+      const progression = Math.min((position - start) / length, furthest);
       last = { href, type, locations: { progression, totalProgression: fraction } };
     }
     return last;

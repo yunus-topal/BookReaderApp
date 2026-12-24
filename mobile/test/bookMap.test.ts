@@ -35,8 +35,14 @@ test('jumps to the beginning, the end and places in between', () => {
   assert.equal(new BookMap([], []).locatorAt(0.5), undefined);
 });
 
+test('stays off the end of a file, where Readium could go a page too far', () => {
+  assert.equal(map.locatorAt(0.59)!.locations!.progression, 0.8);
+  assert.equal(map.locatorAt(0.99)!.locations!.progression, 0.5);
+  assert.equal(map.locatorAt(0.07)!.locations!.progression, 0);
+});
+
 test('a place and its fraction match in both directions', () => {
-  for (const fraction of [0, 0.07, 0.35, 0.6, 0.99, 1]) {
+  for (const fraction of [0, 0.1, 0.35, 0.6, 0.85, 1]) {
     const back = map.fractionOf(map.locatorAt(fraction)!)!;
     assert.ok(Math.abs(back - fraction) < 1e-9, `${fraction} came back as ${back}`);
   }

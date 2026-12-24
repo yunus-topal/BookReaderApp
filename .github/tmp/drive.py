@@ -31,14 +31,17 @@ print('seekbar',sb)
 p=subprocess.Popen(['adb','shell','input','swipe',str(X(0)),str(y),str(X(.8)),str(y),'4000']); time.sleep(2.5); shot('drag'); p.wait(); log('drag .8'); shot('dragged')
 def bar(f): sh(['shell','input','tap',str(X(f)),str(y)])
 sh(['shell','input','swipe',str(X(.8)),str(y),str(X(1.1)),str(y),'600']); log('drag to end'); shot('end'); seen('end')
-w,h=1080,1200
-sh(['shell','input','swipe','900',str(h),'150',str(h),'200']); log('next after end'); shot('end-next')
-sh(['shell','input','swipe','150',str(h),'900',str(h),'200']); log('prev after end'); shot('end-prev')
+h=1200
+def nxt(): sh(['shell','input','swipe','900',str(h),'150',str(h),'200'])
+def prv(): sh(['shell','input','swipe','150',str(h),'900',str(h),'200'])
+prv(); log('prev right after end'); shot('end-prev')
+nxt(); log('next to last'); nxt(); log('next past last (swiped)'); prv(); log('prev after that')
+bar(.70); log('jump .70'); shot('j70'); prv(); log('.70 prev'); bar(.70); log('jump .70'); nxt(); log('.70 next'); shot('j70next')
 bar(0); log('start'); shot('start')
-for i in range(1,40): 
+for i in range(1,40,3): 
     bar(i/40); time.sleep(.9)
     o=sh(['logcat','-d','-s','ReactNativeJS']); sh(['logcat','-c']); print('  tap',i/40,re.findall(r'LOC (.*)',o)[-1:],flush=True)
-tap('Chapters'); time.sleep(2); shot('chapters'); tap('Die Fahrt'); log('Die Fahrt'); shot('fahrt')
+tap('Chapters'); time.sleep(2); shot('chapters'); sh(['shell','input','swipe','500','1700','500','2100','300']); tap('Die Fahrt'); log('Die Fahrt'); shot('fahrt')
 tap('Chapters'); time.sleep(1); tap('Über den Bergen'); log('Über den Bergen'); shot('ueber'); seen('ueber')
 tap('Chapters'); time.sleep(2); shot('chapters-shared'); sh(['shell','input','keyevent','BACK']); time.sleep(1); shot('back-closes')
 sh(['shell','input','swipe','500','1000','500','1000','1200']); time.sleep(3); shot('selected'); bar(.2); log('jump with selection'); shot('selected-jump')

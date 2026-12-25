@@ -4,6 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import sampleBook from '../assets/books/sample.epub';
 import { addBook, removeBook, type Book } from './library';
+import { forgetTrail } from './useTrail';
 
 function bookFile(hash: string): File {
   return new File(Paths.document, 'books', `${hash}.epub`);
@@ -54,6 +55,7 @@ export async function deleteBook(db: SQLiteDatabase, book: Book): Promise<void> 
   await removeBook(db, book.id);
   const file = bookFile(book.hash);
   if (file.exists) file.delete();
+  await forgetTrail(book);
 }
 
 /** Copies the file into the app's own storage, where Android won't clear it away. */

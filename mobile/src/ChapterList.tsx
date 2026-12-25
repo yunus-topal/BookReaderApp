@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Chapter } from './bookMap';
 import type { Colors } from './colors';
@@ -11,16 +12,26 @@ interface ChapterListProps {
   exact: boolean;
   onSelect: (chapter: Chapter) => void;
   onClose: () => void;
+  /** Shown above the chapters. */
+  children?: ReactNode;
 }
 
 /** Covers the page, so that a tap next to the list closes it instead of turning the page. */
-export function ChapterList({ chapters, index, exact, onSelect, onClose }: ChapterListProps) {
+export function ChapterList({
+  chapters,
+  index,
+  exact,
+  onSelect,
+  onClose,
+  children,
+}: ChapterListProps) {
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.cover}>
       <Pressable accessibilityLabel="Close chapters" onPress={onClose} style={styles.outside} />
       <View style={styles.panel}>
-        <Text style={styles.heading}>Chapters</Text>
+        {children}
+        {chapters.length > 0 && <Text style={styles.heading}>Chapters</Text>}
         <FlatList
           data={chapters}
           keyExtractor={(_, i) => String(i)}

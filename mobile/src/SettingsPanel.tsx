@@ -26,7 +26,7 @@ export function SettingsPanel({ atScreenEdge = false, onClose }: SettingsPanelPr
   const insets = useSafeAreaInsets();
   const styles = useStyles(makeStyles);
   const { settings, updateSettings } = useSettings();
-  const { theme, font, fontStep, scroll } = settings;
+  const { theme, font, fontStep, scroll, showBar } = settings;
 
   const paddingBottom = PADDING + (atScreenEdge ? insets.bottom : 0);
 
@@ -79,6 +79,18 @@ export function SettingsPanel({ atScreenEdge = false, onClose }: SettingsPanelPr
             label="Scroll"
             selected={scroll}
             onPress={() => updateSettings({ scroll: true })}
+          />
+        </Row>
+        <Row label="Progress bar">
+          <Choice
+            label="Below the page"
+            selected={showBar}
+            onPress={() => updateSettings({ showBar: true })}
+          />
+          <Choice
+            label="With chapters"
+            selected={!showBar}
+            onPress={() => updateSettings({ showBar: false })}
           />
         </Row>
       </View>

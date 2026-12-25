@@ -24,6 +24,7 @@ import { SettingsButton } from './SettingsButton';
 import { useColors, useSettings, useStyles } from './SettingsContext';
 import { SettingsPanel } from './SettingsPanel';
 import { bookLanguage, type BookLanguage } from './translation';
+import { useTrail } from './useTrail';
 
 // Replaces Android's crowded default menu. The card opens by itself, so Copy is all it needs.
 const SELECTION_ACTIONS = [{ id: 'copy', label: 'Copy' }];
@@ -48,7 +49,7 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
   const colors = useColors();
   const db = useSQLiteContext();
   const { settings } = useSettings();
-  const { theme, font, fontStep, scroll } = settings;
+  const { theme, font, fontStep, scroll, showBar } = settings;
 
   const [title, setTitle] = useState(book.title);
   const [progress, setProgress] = useState(book.progress);
@@ -56,6 +57,8 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
   const [panel, setPanel] = useState<'settings' | 'chapters' | null>(null);
   const [map, setMap] = useState<BookMap | null>(null);
   const [location, setLocation] = useState(book.location);
+  const trail = useTrail(book);
+  const { see } = trail;
   const [language, setLanguage] = useState<BookLanguage>('de');
   const [error, setError] = useState<string | null>(null);
 
@@ -113,18 +116,31 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
       const totalProgression = map?.fractionOf(place) ?? place.locations?.totalProgression;
       const exactPlace = { ...place, locations: { ...place.locations, totalProgression } };
       setLocation(exactPlace);
+      // With a panel open, it is the settings that move the page.
+      if (!panel) see(exactPlace);
       setProgress(current => totalProgression ?? current);
       savePosition(db, book.id, exactPlace).catch(e =>
         console.warn('The reading position was not saved', e),
       );
     },
-    [db, book.id, map],
+    [db, book.id, map, panel, see],
   );
+
+  const goTo = (place: Locator) => {
+    setPanel(null);
+    setSelected(null);
+    reader.current?.goTo(place);
+  };
 
   const jumpTo = (place: Locator | undefined) => {
     if (!place) return;
-    setSelected(null);
-    reader.current?.goTo(place);
+    if (location) trail.leave(location, place);
+    goTo(place);
+  };
+
+  const jumpBack = (place: Locator) => {
+    trail.goBack(place);
+    goTo(place);
   };
 
   const jumpToFraction = (fraction: number) => {
@@ -132,10 +148,7 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
     jumpTo(map?.locatorAt(fraction));
   };
 
-  const jumpToChapter = (chapter: Chapter) => {
-    setPanel(null);
-    jumpTo(map?.locatorOf(chapter));
-  };
+  const jumpToChapter = (chapter: Chapter) => jumpTo(map?.locatorOf(chapter));
 
   const chapterTitleAt = (fraction: number) => {
     const place = map?.locatorAt(fraction);
@@ -161,6 +174,15 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
     });
   }, []);
 
+  const progressBar = (
+    <ProgressBar
+      progress={progress}
+      enabled={map !== null}
+      chapterAt={chapterTitleAt}
+      onJump={jumpToFraction}
+    />
+  );
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.bar}>
@@ -175,7 +197,10 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        {map && map.chapters.length > 0 && (
+        {map && trail.previous && (
+          <BackButton place={trail.previous} onPress={jumpBack} />
+        )}
+        {map && (map.chapters.length > 0 || !showBar) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Chapters"
@@ -238,17 +263,39 @@ export function ReaderScreen({ book, code, onEnterCode, onClose }: ReaderScreenP
             {...(location ? map.chapterAt(location) : { index: -1, exact: false })}
             onSelect={jumpToChapter}
             onClose={() => setPanel(null)}
-          />
+          >
+            {!showBar && progressBar}
+          </ChapterList>
         )}
       </View>
 
-      <ProgressBar
-        progress={progress}
-        enabled={map !== null}
-        chapterAt={chapterTitleAt}
-        onJump={jumpToFraction}
-      />
+      {showBar ? (
+        progressBar
+      ) : (
+        <Text style={styles.progress}>{Math.round(progress * 100)}%</Text>
+      )}
     </View>
+  );
+}
+
+interface BackButtonProps {
+  place: Locator;
+  onPress: (place: Locator) => void;
+}
+
+/** Undoes a jump. The percentage tells which place it leads to. */
+function BackButton({ place, onPress }: BackButtonProps) {
+  const styles = useStyles(makeStyles);
+  const percent = Math.round((place.locations?.totalProgression ?? 0) * 100);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Back to where you were, ${percent}%`}
+      onPress={() => onPress(place)}
+      style={styles.back}
+    >
+      <Text style={styles.backText}>↩ {percent}%</Text>
+    </Pressable>
   );
 }
 
@@ -261,6 +308,9 @@ const makeStyles = (colors: Colors) =>
     title: { flex: 1, fontSize: 14, color: colors.subtle },
     barButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     barButtonText: { fontSize: 18, color: colors.accent },
+    back: { height: 48, paddingHorizontal: 12, justifyContent: 'center' },
+    backText: { fontSize: 15, fontWeight: '600', color: colors.accent },
+    progress: { paddingVertical: 4, fontSize: 12, textAlign: 'center', color: colors.subtle },
     icon: { width: 24, height: 24 },
     reader: { flex: 1 },
     fill: { flex: 1 },

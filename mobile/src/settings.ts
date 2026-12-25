@@ -10,6 +10,8 @@ export interface Settings {
   fontStep: number;
   /** Scroll through a chapter instead of turning pages. */
   scroll: boolean;
+  /** Keep the progress bar below the page, rather than only with the chapters. */
+  showBar: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   font: 'book',
   fontStep: 1,
   scroll: false,
+  showBar: true,
 };
 
 /** Reads stored settings, using the default for anything missing or no longer valid. */
@@ -35,5 +38,6 @@ export function parseSettings(stored: string | null): Settings {
         ? value.fontStep
         : DEFAULT_SETTINGS.fontStep,
     scroll: typeof value.scroll === 'boolean' ? value.scroll : DEFAULT_SETTINGS.scroll,
+    showBar: typeof value.showBar === 'boolean' ? value.showBar : DEFAULT_SETTINGS.showBar,
   };
 }

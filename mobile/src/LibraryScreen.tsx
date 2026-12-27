@@ -14,9 +14,16 @@ interface LibraryScreenProps {
   onEnterCode: () => void;
   onOpen: (book: Book) => void;
   onShowWords: () => void;
+  onShowTranslator: () => void;
 }
 
-export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: LibraryScreenProps) {
+export function LibraryScreen({
+  hasCode,
+  onEnterCode,
+  onOpen,
+  onShowWords,
+  onShowTranslator,
+}: LibraryScreenProps) {
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [books, setBooks] = useState<Book[] | null>(null);
@@ -128,14 +135,23 @@ export function LibraryScreen({ hasCode, onEnterCode, onOpen, onShowWords }: Lib
 
       <View style={styles.footer}>
         {error && <Text style={styles.error}>{error}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          disabled={adding}
-          onPress={() => add(addPicked)}
-          style={[styles.add, adding && styles.disabled]}
-        >
-          <Text style={styles.addText}>{adding ? 'Adding…' : 'Add books'}</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onShowTranslator}
+            style={styles.action}
+          >
+            <Text style={styles.link}>Translate</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={adding}
+            onPress={() => add(addPicked)}
+            style={[styles.action, styles.add, adding && styles.disabled]}
+          >
+            <Text style={styles.addText}>{adding ? 'Adding…' : 'Add books'}</Text>
+          </Pressable>
+        </View>
         <Pressable accessibilityRole="button" onPress={onEnterCode} style={styles.code}>
           <Text style={styles.link}>{hasCode ? 'Change access code' : 'Enter access code'}</Text>
         </Pressable>
@@ -217,7 +233,16 @@ const makeStyles = (colors: Colors) =>
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     emptyText: { fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.subtle },
     footer: { padding: 16, paddingBottom: 4 },
-    add: { padding: 16, borderRadius: 12, alignItems: 'center', backgroundColor: colors.accent },
+    actions: { flexDirection: 'row', gap: 12 },
+    action: {
+      flex: 1,
+      paddingVertical: 16,
+      borderWidth: 1,
+      borderRadius: 12,
+      borderColor: colors.accent,
+      alignItems: 'center',
+    },
+    add: { backgroundColor: colors.accent },
     addText: { fontSize: 16, fontWeight: '600', color: colors.onAccent },
     disabled: { opacity: 0.5 },
     code: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

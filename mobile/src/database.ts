@@ -21,6 +21,22 @@ const MIGRATIONS = [
     progress REAL NOT NULL DEFAULT 0,
     openedAt INTEGER NOT NULL
   );`,
+  // Words from the translator have no sentence and no book. SQLite can only drop NOT NULL by
+  // copying the table.
+  `CREATE TABLE new_saved_words (
+    id INTEGER PRIMARY KEY,
+    original TEXT NOT NULL,
+    translation TEXT NOT NULL,
+    source TEXT NOT NULL,
+    sentence TEXT,
+    bookTitle TEXT,
+    savedAt INTEGER NOT NULL,
+    UNIQUE (source, original, translation)
+  );
+  INSERT INTO new_saved_words (id, original, translation, source, sentence, bookTitle, savedAt)
+    SELECT id, original, translation, source, sentence, bookTitle, savedAt FROM saved_words;
+  DROP TABLE saved_words;
+  ALTER TABLE new_saved_words RENAME TO saved_words;`,
 ];
 
 export async function prepareDatabase(db: SQLiteDatabase): Promise<void> {

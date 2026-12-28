@@ -91,7 +91,7 @@ export function WordsScreen({ onClose }: { onClose: () => void }) {
           words ? (
             <Text style={styles.empty}>
               {words.length === 0
-                ? 'No saved words yet. Select a word in a book, then tap Save.'
+                ? 'No saved words yet. Translate a word in a book or in the translator, then tap Save.'
                 : 'No saved words match your search.'}
             </Text>
           ) : undefined
@@ -108,9 +108,11 @@ function WordRow({ word, onDelete }: { word: SavedWord; onDelete: () => void }) 
       <View style={styles.texts}>
         <Text style={styles.original}>{word.original}</Text>
         <Text style={styles.translation}>{word.translation}</Text>
-        {word.sentence !== word.original && <Text style={styles.sentence}>{word.sentence}</Text>}
+        {word.sentence !== null && word.sentence !== word.original && (
+          <Text style={styles.sentence}>{word.sentence}</Text>
+        )}
         <Text style={styles.book} numberOfLines={1}>
-          {word.bookTitle}
+          {word.bookTitle ?? 'From the translator'}
         </Text>
       </View>
       <Pressable

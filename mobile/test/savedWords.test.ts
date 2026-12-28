@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 import {
   deleteWord,
   findSavedId,
@@ -72,4 +73,40 @@ test('searches both languages, ignoring case for umlauts too', async () => {
   assert.deepEqual(find('lindau'), ['Zug', 'Äpfel']);
   assert.deepEqual(find(''), ['Zug', 'Äpfel']);
   assert.deepEqual(find('xyz'), []);
+});
+
+test('keeps words from the translator next to those from books', async () => {
+  const db = await openDatabase();
+  const typed = { ...word('Bahnhof', 'station'), sentence: null, bookTitle: null };
+  await saveWord(db, word('Zug', 'train'));
+  await saveWord(db, typed);
+  const words = await listWords(db);
+  assert.deepEqual(words.map(w => w.bookTitle), [null, 'Der Zug nach Lindau']);
+  assert.deepEqual(searchWords(words, 'station').map(w => w.original), ['Bahnhof']);
+  assert.deepEqual(searchWords(words, 'lindau').map(w => w.original), ['Zug']);
+  assert.notEqual(await findSavedId(db, word('Bahnhof', 'station')), null);
+});
+
+test('keeps the words that were saved before the translator was added', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(`
+    CREATE TABLE saved_words (
+      id INTEGER PRIMARY KEY, original TEXT NOT NULL, translation TEXT NOT NULL,
+      source TEXT NOT NULL, sentence TEXT NOT NULL, bookTitle TEXT NOT NULL,
+      savedAt INTEGER NOT NULL, UNIQUE (source, original, translation)
+    );
+    INSERT INTO saved_words VALUES (7, 'Zug', 'train', 'de', 'Der Zug kam.', 'Lindau', 123);
+    PRAGMA user_version = 2;`);
+  const db = await openDatabase(sqlite);
+  assert.deepEqual(await listWords(db), [
+    {
+      id: 7,
+      original: 'Zug',
+      translation: 'train',
+      source: 'de',
+      sentence: 'Der Zug kam.',
+      bookTitle: 'Lindau',
+      savedAt: 123,
+    },
+  ]);
 });

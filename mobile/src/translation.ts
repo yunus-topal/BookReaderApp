@@ -4,7 +4,7 @@ const CACHE_LIMIT = 200;
 
 export const MAX_TEXT_LENGTH = 1500;
 
-/** The language of the book. Text is translated to the other one. */
+/** The language of the text. It is translated to the other one. */
 export type BookLanguage = 'de' | 'en';
 
 export type TranslationError =
@@ -26,7 +26,7 @@ export class TranslationFailed extends Error {
 
 export const ERROR_MESSAGES: Record<TranslationError, string> = {
   invalid_code: 'Your access code was not accepted.',
-  text_too_long: 'Select a shorter passage to translate it.',
+  text_too_long: 'This is too long to translate at once. Try a shorter passage.',
   monthly_limit: 'Your code has reached its limit for this month.',
   deepl_limit: 'The DeepL quota is used up for now.',
   offline: "Couldn't reach the translation server. Check your connection.",

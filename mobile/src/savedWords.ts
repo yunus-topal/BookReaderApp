@@ -6,8 +6,9 @@ export interface NewWord {
   translation: string;
   /** The language of the original. */
   source: BookLanguage;
-  sentence: string;
-  bookTitle: string;
+  /** Where the word was read. Both are null for a word from the translator. */
+  sentence: string | null;
+  bookTitle: string | null;
 }
 
 export interface SavedWord extends NewWord {
@@ -62,7 +63,7 @@ export function searchWords(words: SavedWord[], query: string): SavedWord[] {
   if (!wanted) return words;
   return words.filter(word =>
     [word.original, word.translation, word.sentence, word.bookTitle].some(text =>
-      text.toLowerCase().includes(wanted),
+      text?.toLowerCase().includes(wanted),
     ),
   );
 }
